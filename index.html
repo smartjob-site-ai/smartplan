@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeFlow - مدیریت زمان هوشمند</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+            transform-origin: 50% 50%;
+        }
+        
+        .habit-streak {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+        }
+        
+        .focus-mode {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+        }
+        
+        .achievement-glow {
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 10px #ffd700; }
+            to { box-shadow: 0 0 20px #ffd700, 0 0 30px #ffd700; }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .bounce-in {
+            animation: bounceIn 0.5s ease-out;
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .task-complete {
+            animation: taskComplete 0.6s ease-out;
+        }
+        
+        @keyframes taskComplete {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); background-color: #10b981; }
+            100% { transform: scale(1); }
+        }
+        
+        .floating-btn {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            z-index: 1000;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .nav-item.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .pomodoro-timer {
+            background: conic-gradient(from 0deg, #ff6b6b 0deg, #ff6b6b var(--progress, 0deg), #e5e7eb var(--progress, 0deg));
+        }
+        
+        .habit-calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        
+        .habit-day {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .habit-day.completed {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+        
+        .habit-day.today {
+            border: 2px solid #3b82f6;
+        }
+        
+        .level-progress {
+            background: linear-gradient(90deg, #ffd700, #ffed4e);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .xp-bar {
+            background: linear-gradient(90deg, #ff6b6b, #feca57);
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <!-- Main App Container -->
+    <div id="app" class="max-w-md mx-auto bg-white min-h-screen relative">
+        
+        <!-- Header -->
+        <header class="gradient-bg text-white p-6 rounded-b-3xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-3 space-x-reverse">
+                    <div class="w-12 h-12 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold">سلام، علی!</h2>
+                        <p class="text-sm opacity-90">سطح ۱۲ - ماسター زمان</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 space-x-reverse">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">1,250</div>
+                        <div class="text-xs opacity-90">XP</div>
+                    </div>
+                    <button onclick="toggleSettings()" class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Daily Progress -->
+            <div class="bg-white bg-opacity-20 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm">پیشرفت امروز</span>
+                    <span class="text-sm font-bold">75%</span>
+                </div>
+                <div class="w-full bg-white bg-opacity-30 rounded-full h-3">
+                    <div class="bg-white h-3 rounded-full transition-all duration-500" style="width: 75%"></div>
+                </div>
+                <div class="flex justify-between mt-3 text-xs">
+                    <span>۶ از ۸ کار</span>
+                    <span>۳ عادت</span>
+                    <span>۲ ساعت تمرکز</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="p-4 pb-20">
+            
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="space-y-6">
+                
+                <!-- Quick Stats -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="bg-gradient-to-br from-green-400 to-green-600 text-white p-4 rounded-2xl text-center">
+                        <div class="text-2xl font-bold">6</div>
+                        <div class="text-xs opacity-90">کار امروز</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-blue-400 to-blue-600 text-white p-4 rounded-2xl text-center">
+                        <div class="text-2xl font-bold">3</div>
+                        <div class="text-xs opacity-90">عادت فعال</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-purple-400 to-purple-600 text-white p-4 rounded-2xl text-center">
+                        <div class="text-2xl font-bold">12</div>
+                        <div class="text-xs opacity-90">روز موفق</div>
+                    </div>
+                </div>
+
+                <!-- Motivational Quote -->
+                <div class="bg-gradient-to-r from-yellow-100 to-orange-100 p-4 rounded-2xl border-r-4 border-orange-400">
+                    <div class="flex items-center space-x-2 space-x-reverse">
+                        <i class="fas fa-quote-left text-orange-400"></i>
+                        <p class="text-sm italic">"موفقیت مجموع تلاش‌های کوچک روزانه است"</p>
+                    </div>
+                </div>
+
+                <!-- Today's Tasks -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold flex items-center">
+                            <i class="fas fa-tasks text-blue-500 ml-2"></i>
+                            کارهای امروز
+                        </h3>
+                        <button onclick="addTask()" class="text-blue-500 hover:text-blue-700">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    
+                    <div id="tasks-list" class="space-y-3">
+                        <!-- Tasks will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Active Habits -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fas fa-fire text-red-500 ml-2"></i>
+                        عادت‌های امروز
+                    </h3>
+                    
+                    <div id="habits-list" class="space-y-3">
+                        <!-- Habits will be populated by JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Tasks View -->
+            <div id="tasks-view" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold">مدیریت وظایف</h2>
+                    <button onclick="addTask()" class="bg-blue-500 text-white px-4 py-2 rounded-xl hover:bg-blue-600 transition-colors">
+                        <i class="fas fa-plus ml-1"></i>
+                        کار جدید
+                    </button>
+                </div>
+                
+                <!-- Task Categories -->
+                <div class="flex space-x-2 space-x-reverse overflow-x-auto pb-2">
+                    <button onclick="filterTasks('all')" class="category-btn active bg-blue-500 text-white px-4 py-2 rounded-full whitespace-nowrap">همه</button>
+                    <button onclick="filterTasks('work')" class="category-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-full whitespace-nowrap">کار</button>
+                    <button onclick="filterTasks('personal')" class="category-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-full whitespace-nowrap">شخصی</button>
+                    <button onclick="filterTasks('health')" class="category-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-full whitespace-nowrap">سلامت</button>
+                    <button onclick="filterTasks('study')" class="category-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-full whitespace-nowrap">مطالعه</button>
+                </div>
+                
+                <div id="all-tasks-list" class="space-y-3">
+                    <!-- All tasks will be populated here -->
+                </div>
+            </div>
+
+            <!-- Habits View -->
+            <div id="habits-view" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold">عادت‌ساز</h2>
+                    <button onclick="addHabit()" class="bg-green-500 text-white px-4 py-2 rounded-xl hover:bg-green-600 transition-colors">
+                        <i class="fas fa-plus ml-1"></i>
+                        عادت جدید
+                    </button>
+                </div>
+                
+                <div id="all-habits-list" class="space-y-4">
+                    <!-- All habits will be populated here -->
+                </div>
+            </div>
+
+            <!-- Focus View -->
+            <div id="focus-view" class="hidden space-y-6">
+                <h2 class="text-xl font-bold text-center">حالت تمرکز</h2>
+                
+                <!-- Pomodoro Timer -->
+                <div class="bg-white card-shadow rounded-3xl p-8 text-center">
+                    <div class="relative w-48 h-48 mx-auto mb-6">
+                        <div class="pomodoro-timer w-full h-full rounded-full flex items-center justify-center" style="--progress: 0deg">
+                            <div class="bg-white w-40 h-40 rounded-full flex flex-col items-center justify-center">
+                                <div id="timer-display" class="text-3xl font-bold text-gray-800">25:00</div>
+                                <div id="timer-label" class="text-sm text-gray-600">تمرکز</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex justify-center space-x-4 space-x-reverse">
+                            <button id="start-timer" onclick="startTimer()" class="bg-green-500 text-white px-6 py-3 rounded-xl hover:bg-green-600 transition-colors">
+                                <i class="fas fa-play ml-1"></i>
+                                شروع
+                            </button>
+                            <button id="pause-timer" onclick="pauseTimer()" class="bg-yellow-500 text-white px-6 py-3 rounded-xl hover:bg-yellow-600 transition-colors hidden">
+                                <i class="fas fa-pause ml-1"></i>
+                                توقف
+                            </button>
+                            <button onclick="resetTimer()" class="bg-gray-500 text-white px-6 py-3 rounded-xl hover:bg-gray-600 transition-colors">
+                                <i class="fas fa-redo ml-1"></i>
+                                ریست
+                            </button>
+                        </div>
+                        
+                        <div class="flex justify-center space-x-2 space-x-reverse">
+                            <button onclick="setTimer(25)" class="timer-preset bg-red-100 text-red-700 px-3 py-2 rounded-lg text-sm">25 دقیقه</button>
+                            <button onclick="setTimer(15)" class="timer-preset bg-blue-100 text-blue-700 px-3 py-2 rounded-lg text-sm">15 دقیقه</button>
+                            <button onclick="setTimer(5)" class="timer-preset bg-green-100 text-green-700 px-3 py-2 rounded-lg text-sm">5 دقیقه</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Focus Sessions Today -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4">جلسات تمرکز امروز</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-blue-600">4</div>
+                            <div class="text-sm text-gray-600">جلسه کامل</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-green-600">100</div>
+                            <div class="text-sm text-gray-600">دقیقه تمرکز</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics View -->
+            <div id="analytics-view" class="hidden space-y-6">
+                <h2 class="text-xl font-bold">آمار و گزارش</h2>
+                
+                <!-- Weekly Overview -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4">خلاصه هفته</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-green-600">85%</div>
+                            <div class="text-sm text-gray-600">کارهای تکمیل شده</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-blue-600">21</div>
+                            <div class="text-sm text-gray-600">روز موفق عادت‌ها</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Weekly Chart -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-sm">
+                            <span>شنبه</span>
+                            <div class="flex-1 mx-2 bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: 90%"></div>
+                            </div>
+                            <span>90%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span>یکشنبه</span>
+                            <div class="flex-1 mx-2 bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: 75%"></div>
+                            </div>
+                            <span>75%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span>دوشنبه</span>
+                            <div class="flex-1 mx-2 bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: 100%"></div>
+                            </div>
+                            <span>100%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span>سه‌شنبه</span>
+                            <div class="flex-1 mx-2 bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full" style="width: 80%"></div>
+                            </div>
+                            <span>80%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Achievements -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4">دستاوردها</h3>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="achievement-glow bg-yellow-100 p-3 rounded-xl text-center">
+                            <i class="fas fa-fire text-2xl text-yellow-600 mb-2"></i>
+                            <div class="text-xs font-bold">۷ روز موفق</div>
+                        </div>
+                        <div class="bg-blue-100 p-3 rounded-xl text-center">
+                            <i class="fas fa-trophy text-2xl text-blue-600 mb-2"></i>
+                            <div class="text-xs font-bold">۱۰۰ کار</div>
+                        </div>
+                        <div class="bg-green-100 p-3 rounded-xl text-center">
+                            <i class="fas fa-clock text-2xl text-green-600 mb-2"></i>
+                            <div class="text-xs font-bold">۵۰ ساعت</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings View -->
+            <div id="settings-view" class="hidden space-y-6">
+                <h2 class="text-xl font-bold">تنظیمات</h2>
+                
+                <!-- Profile Settings -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fas fa-user text-blue-500 ml-2"></i>
+                        پروفایل کاربری
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">نام کاربری</label>
+                            <input type="text" id="username" value="علی" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">ایمیل</label>
+                            <input type="email" id="email" value="ali@example.com" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        
+                        <button onclick="saveProfile()" class="w-full bg-blue-500 text-white py-3 rounded-xl hover:bg-blue-600 transition-colors">
+                            ذخیره تغییرات
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Theme Settings -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fas fa-palette text-purple-500 ml-2"></i>
+                        ظاهر و تم
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-3">انتخاب تم</label>
+                            <div class="grid grid-cols-3 gap-3">
+                                <button onclick="setTheme('light')" class="theme-btn p-4 border-2 border-blue-500 rounded-xl bg-white text-gray-800 text-center">
+                                    <i class="fas fa-sun text-2xl mb-2 text-yellow-500"></i>
+                                    <div class="text-sm font-medium">روشن</div>
+                                </button>
+                                <button onclick="setTheme('dark')" class="theme-btn p-4 border-2 border-gray-300 rounded-xl bg-gray-800 text-white text-center">
+                                    <i class="fas fa-moon text-2xl mb-2 text-blue-400"></i>
+                                    <div class="text-sm font-medium">تیره</div>
+                                </button>
+                                <button onclick="setTheme('colorful')" class="theme-btn p-4 border-2 border-gray-300 rounded-xl bg-gradient-to-br from-pink-400 to-purple-500 text-white text-center">
+                                    <i class="fas fa-rainbow text-2xl mb-2"></i>
+                                    <div class="text-sm font-medium">رنگی</div>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-3">رنگ اصلی</label>
+                            <div class="flex space-x-2 space-x-reverse">
+                                <button onclick="setAccentColor('blue')" class="w-8 h-8 rounded-full bg-blue-500 border-2 border-blue-600"></button>
+                                <button onclick="setAccentColor('green')" class="w-8 h-8 rounded-full bg-green-500 border-2 border-gray-300"></button>
+                                <button onclick="setAccentColor('purple')" class="w-8 h-8 rounded-full bg-purple-500 border-2 border-gray-300"></button>
+                                <button onclick="setAccentColor('red')" class="w-8 h-8 rounded-full bg-red-500 border-2 border-gray-300"></button>
+                                <button onclick="setAccentColor('orange')" class="w-8 h-8 rounded-full bg-orange-500 border-2 border-gray-300"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Notification Settings -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fas fa-bell text-yellow-500 ml-2"></i>
+                        اعلان‌ها
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium">اعلان وظایف</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium">اعلان عادت‌ها</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium">اعلان تایمر</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">زمان اعلان روزانه</label>
+                            <input type="time" value="09:00" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Data Management -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fas fa-database text-green-500 ml-2"></i>
+                        مدیریت داده‌ها
+                    </h3>
+                    
+                    <div class="space-y-3">
+                        <button onclick="exportData()" class="w-full bg-green-500 text-white py-3 rounded-xl hover:bg-green-600 transition-colors flex items-center justify-center">
+                            <i class="fas fa-download ml-2"></i>
+                            دانلود پشتیبان
+                        </button>
+                        
+                        <button onclick="importData()" class="w-full bg-blue-500 text-white py-3 rounded-xl hover:bg-blue-600 transition-colors flex items-center justify-center">
+                            <i class="fas fa-upload ml-2"></i>
+                            بازیابی پشتیبان
+                        </button>
+                        
+                        <button onclick="resetData()" class="w-full bg-red-500 text-white py-3 rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center">
+                            <i class="fas fa-trash ml-2"></i>
+                            پاک کردن همه داده‌ها
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- About -->
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <h3 class="text-lg font-bold mb-4 flex items-center">
+                        <i class="fas fa-info-circle text-blue-500 ml-2"></i>
+                        درباره اپلیکیشن
+                    </h3>
+                    
+                    <div class="space-y-2 text-sm text-gray-600">
+                        <div class="flex justify-between">
+                            <span>نسخه:</span>
+                            <span>1.0.0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>سازنده:</span>
+                            <span>TimeFlow Team</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>آخرین بروزرسانی:</span>
+                            <span>۱۴۰۳/۱۰/۲۵</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Floating Action Button -->
+        <button onclick="quickAdd()" class="floating-btn bg-blue-500 text-white w-14 h-14 rounded-full shadow-lg hover:bg-blue-600 transition-all">
+            <i class="fas fa-plus text-xl"></i>
+        </button>
+
+        <!-- Bottom Navigation -->
+        <nav class="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-200">
+            <div class="flex justify-around py-2">
+                <button onclick="showView('dashboard')" class="nav-item active flex flex-col items-center py-2 px-3 rounded-xl transition-all">
+                    <i class="fas fa-home text-lg mb-1"></i>
+                    <span class="text-xs">خانه</span>
+                </button>
+                <button onclick="showView('tasks')" class="nav-item flex flex-col items-center py-2 px-3 rounded-xl transition-all">
+                    <i class="fas fa-tasks text-lg mb-1"></i>
+                    <span class="text-xs">وظایف</span>
+                </button>
+                <button onclick="showView('habits')" class="nav-item flex flex-col items-center py-2 px-3 rounded-xl transition-all">
+                    <i class="fas fa-fire text-lg mb-1"></i>
+                    <span class="text-xs">عادت‌ها</span>
+                </button>
+                <button onclick="showView('focus')" class="nav-item flex flex-col items-center py-2 px-3 rounded-xl transition-all">
+                    <i class="fas fa-clock text-lg mb-1"></i>
+                    <span class="text-xs">تمرکز</span>
+                </button>
+                <button onclick="showView('analytics')" class="nav-item flex flex-col items-center py-2 px-3 rounded-xl transition-all">
+                    <i class="fas fa-chart-bar text-lg mb-1"></i>
+                    <span class="text-xs">آمار</span>
+                </button>
+                <button onclick="showView('settings')" class="nav-item flex flex-col items-center py-2 px-3 rounded-xl transition-all">
+                    <i class="fas fa-cog text-lg mb-1"></i>
+                    <span class="text-xs">تنظیمات</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Modals -->
+        
+        <!-- Add Task Modal -->
+        <div id="add-task-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-end">
+            <div class="bg-white w-full rounded-t-3xl p-6 slide-up">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold">کار جدید</h3>
+                    <button onclick="closeModal('add-task-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form onsubmit="saveTask(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">عنوان کار</label>
+                        <input type="text" id="task-title" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="مثال: مطالعه ریاضی" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">دسته‌بندی</label>
+                        <select id="task-category" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="personal">شخصی</option>
+                            <option value="work">کار</option>
+                            <option value="study">مطالعه</option>
+                            <option value="health">سلامت</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">اولویت</label>
+                        <div class="flex space-x-2 space-x-reverse">
+                            <button type="button" onclick="setPriority('high')" class="priority-btn flex-1 p-3 border-2 border-red-300 text-red-600 rounded-xl hover:bg-red-50 transition-colors">بالا</button>
+                            <button type="button" onclick="setPriority('medium')" class="priority-btn flex-1 p-3 border-2 border-yellow-300 text-yellow-600 rounded-xl hover:bg-yellow-50 transition-colors">متوسط</button>
+                            <button type="button" onclick="setPriority('low')" class="priority-btn flex-1 p-3 border-2 border-green-300 text-green-600 rounded-xl hover:bg-green-50 transition-colors">پایین</button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">تاریخ انجام</label>
+                        <input type="date" id="task-date" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-blue-500 text-white py-3 rounded-xl hover:bg-blue-600 transition-colors font-medium">
+                        ذخیره کار
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Habit Modal -->
+        <div id="add-habit-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-end">
+            <div class="bg-white w-full rounded-t-3xl p-6 slide-up max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold">عادت جدید</h3>
+                    <button onclick="closeModal('add-habit-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form onsubmit="saveHabit(event)" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">نام عادت</label>
+                        <input type="text" id="habit-title" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent" placeholder="مثال: ورزش صبحگاهی" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">آیکون</label>
+                        <div class="grid grid-cols-6 gap-2">
+                            <button type="button" onclick="selectIcon('💪')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">💪</button>
+                            <button type="button" onclick="selectIcon('📚')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">📚</button>
+                            <button type="button" onclick="selectIcon('🧘')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">🧘</button>
+                            <button type="button" onclick="selectIcon('💧')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">💧</button>
+                            <button type="button" onclick="selectIcon('🏃')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">🏃</button>
+                            <button type="button" onclick="selectIcon('🎯')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">🎯</button>
+                            <button type="button" onclick="selectIcon('🍎')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">🍎</button>
+                            <button type="button" onclick="selectIcon('😴')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">😴</button>
+                            <button type="button" onclick="selectIcon('🚶')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">🚶</button>
+                            <button type="button" onclick="selectIcon('✍️')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">✍️</button>
+                            <button type="button" onclick="selectIcon('🎵')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">🎵</button>
+                            <button type="button" onclick="selectIcon('🌱')" class="icon-btn p-3 border-2 border-gray-300 rounded-xl hover:border-green-500 transition-colors text-2xl">🌱</button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-3">پلن زمانی عادت</label>
+                        <div class="space-y-3">
+                            <!-- Preset Plans -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" onclick="selectHabitPlan(21)" class="habit-plan-btn p-4 border-2 border-green-500 bg-green-50 rounded-xl text-center transition-colors">
+                                    <div class="text-lg font-bold text-green-600">۲۱ روز</div>
+                                    <div class="text-xs text-green-600">چالش کوتاه</div>
+                                </button>
+                                <button type="button" onclick="selectHabitPlan(30)" class="habit-plan-btn p-4 border-2 border-gray-300 rounded-xl text-center transition-colors hover:border-green-500 hover:bg-green-50">
+                                    <div class="text-lg font-bold text-gray-700">۳۰ روز</div>
+                                    <div class="text-xs text-gray-600">یک ماه</div>
+                                </button>
+                                <button type="button" onclick="selectHabitPlan(60)" class="habit-plan-btn p-4 border-2 border-gray-300 rounded-xl text-center transition-colors hover:border-green-500 hover:bg-green-50">
+                                    <div class="text-lg font-bold text-gray-700">۶۰ روز</div>
+                                    <div class="text-xs text-gray-600">دو ماه</div>
+                                </button>
+                                <button type="button" onclick="selectHabitPlan(90)" class="habit-plan-btn p-4 border-2 border-gray-300 rounded-xl text-center transition-colors hover:border-green-500 hover:bg-green-50">
+                                    <div class="text-lg font-bold text-gray-700">۹۰ روز</div>
+                                    <div class="text-xs text-gray-600">سه ماه</div>
+                                </button>
+                            </div>
+                            
+                            <!-- Custom Plan -->
+                            <div class="border-t pt-3">
+                                <label class="block text-sm font-medium mb-2">یا تعداد روز دلخواه:</label>
+                                <div class="flex space-x-2 space-x-reverse">
+                                    <input type="number" id="custom-days" min="1" max="365" placeholder="تعداد روز" class="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                                    <button type="button" onclick="selectCustomPlan()" class="bg-green-500 text-white px-4 py-3 rounded-xl hover:bg-green-600 transition-colors">
+                                        انتخاب
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="selected-plan" class="mt-3 p-3 bg-blue-50 rounded-xl hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-blue-700">پلن انتخاب شده:</span>
+                                <span id="plan-display" class="text-sm font-bold text-blue-800"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">یادآوری روزانه</label>
+                        <div class="flex items-center space-x-3 space-x-reverse">
+                            <input type="time" id="habit-reminder" value="09:00" class="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="reminder-enabled" checked class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-green-500 text-white py-3 rounded-xl hover:bg-green-600 transition-colors font-medium">
+                        ایجاد عادت
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // App State
+        let currentView = 'dashboard';
+        let tasks = [
+            { id: 1, title: 'مطالعه ریاضی', category: 'study', priority: 'high', completed: false, date: '2024-01-15' },
+            { id: 2, title: 'ورزش صبحگاهی', category: 'health', priority: 'medium', completed: true, date: '2024-01-15' },
+            { id: 3, title: 'جلسه تیم', category: 'work', priority: 'high', completed: false, date: '2024-01-15' },
+            { id: 4, title: 'خرید مواد غذایی', category: 'personal', priority: 'low', completed: false, date: '2024-01-15' },
+            { id: 5, title: 'مطالعه انگلیسی', category: 'study', priority: 'medium', completed: true, date: '2024-01-15' },
+            { id: 6, title: 'تمیز کردن خانه', category: 'personal', priority: 'low', completed: false, date: '2024-01-15' }
+        ];
+        
+        let habits = [
+            { id: 1, title: 'ورزش صبحگاهی', icon: '💪', streak: 12, completed: [1,1,1,0,1,1,1], totalDays: 30, currentDay: 12, reminder: '07:00', reminderEnabled: true },
+            { id: 2, title: 'مطالعه روزانه', icon: '📚', streak: 8, completed: [1,1,0,1,1,1,1], totalDays: 21, currentDay: 8, reminder: '20:00', reminderEnabled: true },
+            { id: 3, title: 'مدیتیشن', icon: '🧘', streak: 5, completed: [0,1,1,1,1,0,1], totalDays: 60, currentDay: 5, reminder: '06:30', reminderEnabled: false }
+        ];
+        
+        let timer = {
+            minutes: 25,
+            seconds: 0,
+            isRunning: false,
+            interval: null
+        };
+        
+        let selectedPriority = 'medium';
+        let selectedIcon = '🎯';
+        let selectedHabitPlan = 21;
+        let currentTheme = 'light';
+        let currentAccentColor = 'blue';
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTasks();
+            renderHabits();
+            updateTimer();
+        });
+
+        // Navigation
+        function showView(view) {
+            // Hide all views
+            document.querySelectorAll('[id$="-view"]').forEach(el => el.classList.add('hidden'));
+            
+            // Show selected view
+            document.getElementById(view + '-view').classList.remove('hidden');
+            
+            // Update navigation
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            event.target.closest('.nav-item').classList.add('active');
+            
+            currentView = view;
+            
+            // Load view-specific data
+            if (view === 'tasks') {
+                renderAllTasks();
+            } else if (view === 'habits') {
+                renderAllHabits();
+            }
+        }
+
+        // Tasks Management
+        function renderTasks() {
+            const tasksList = document.getElementById('tasks-list');
+            const todayTasks = tasks.filter(task => task.date === '2024-01-15').slice(0, 4);
+            
+            tasksList.innerHTML = todayTasks.map(task => `
+                <div class="flex items-center space-x-3 space-x-reverse p-3 bg-gray-50 rounded-xl ${task.completed ? 'opacity-75' : ''}">
+                    <button onclick="toggleTask(${task.id})" class="w-6 h-6 rounded-full border-2 ${task.completed ? 'bg-green-500 border-green-500' : 'border-gray-300'} flex items-center justify-center">
+                        ${task.completed ? '<i class="fas fa-check text-white text-xs"></i>' : ''}
+                    </button>
+                    <div class="flex-1">
+                        <div class="font-medium ${task.completed ? 'line-through text-gray-500' : ''}">${task.title}</div>
+                        <div class="text-xs text-gray-500 flex items-center space-x-2 space-x-reverse">
+                            <span class="px-2 py-1 rounded-full text-xs ${getCategoryColor(task.category)}">${getCategoryName(task.category)}</span>
+                            <span class="px-2 py-1 rounded-full text-xs ${getPriorityColor(task.priority)}">${getPriorityName(task.priority)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAllTasks() {
+            const tasksList = document.getElementById('all-tasks-list');
+            
+            tasksList.innerHTML = tasks.map(task => `
+                <div class="flex items-center space-x-3 space-x-reverse p-4 bg-white card-shadow rounded-xl ${task.completed ? 'opacity-75' : ''}">
+                    <button onclick="toggleTask(${task.id})" class="w-6 h-6 rounded-full border-2 ${task.completed ? 'bg-green-500 border-green-500' : 'border-gray-300'} flex items-center justify-center">
+                        ${task.completed ? '<i class="fas fa-check text-white text-xs"></i>' : ''}
+                    </button>
+                    <div class="flex-1">
+                        <div class="font-medium ${task.completed ? 'line-through text-gray-500' : ''}">${task.title}</div>
+                        <div class="text-xs text-gray-500 flex items-center space-x-2 space-x-reverse mt-1">
+                            <span class="px-2 py-1 rounded-full text-xs ${getCategoryColor(task.category)}">${getCategoryName(task.category)}</span>
+                            <span class="px-2 py-1 rounded-full text-xs ${getPriorityColor(task.priority)}">${getPriorityName(task.priority)}</span>
+                            <span>${task.date}</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteTask(${task.id})" class="text-red-500 hover:text-red-700 p-2">
+                        <i class="fas fa-trash text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                
+                // Add animation
+                const taskElement = event.target.closest('div');
+                taskElement.classList.add('task-complete');
+                
+                setTimeout(() => {
+                    renderTasks();
+                    if (currentView === 'tasks') renderAllTasks();
+                    updateProgress();
+                }, 300);
+            }
+        }
+
+        function addTask() {
+            document.getElementById('add-task-modal').classList.remove('hidden');
+        }
+
+        function saveTask(event) {
+            event.preventDefault();
+            
+            const title = document.getElementById('task-title').value;
+            const category = document.getElementById('task-category').value;
+            const date = document.getElementById('task-date').value || '2024-01-15';
+            
+            const newTask = {
+                id: Date.now(),
+                title,
+                category,
+                priority: selectedPriority,
+                completed: false,
+                date
+            };
+            
+            tasks.unshift(newTask);
+            
+            // Reset form
+            document.getElementById('task-title').value = '';
+            selectedPriority = 'medium';
+            document.querySelectorAll('.priority-btn').forEach(btn => {
+                btn.classList.remove('bg-red-500', 'bg-yellow-500', 'bg-green-500', 'text-white');
+            });
+            
+            closeModal('add-task-modal');
+            renderTasks();
+            if (currentView === 'tasks') renderAllTasks();
+            
+            // Show success message
+            showNotification('کار جدید اضافه شد!', 'success');
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            renderTasks();
+            if (currentView === 'tasks') renderAllTasks();
+            showNotification('کار حذف شد', 'info');
+        }
+
+        function filterTasks(category) {
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-500', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-700');
+            });
+            
+            event.target.classList.remove('bg-gray-200', 'text-gray-700');
+            event.target.classList.add('bg-blue-500', 'text-white');
+            
+            const filteredTasks = category === 'all' ? tasks : tasks.filter(t => t.category === category);
+            
+            const tasksList = document.getElementById('all-tasks-list');
+            tasksList.innerHTML = filteredTasks.map(task => `
+                <div class="flex items-center space-x-3 space-x-reverse p-4 bg-white card-shadow rounded-xl ${task.completed ? 'opacity-75' : ''}">
+                    <button onclick="toggleTask(${task.id})" class="w-6 h-6 rounded-full border-2 ${task.completed ? 'bg-green-500 border-green-500' : 'border-gray-300'} flex items-center justify-center">
+                        ${task.completed ? '<i class="fas fa-check text-white text-xs"></i>' : ''}
+                    </button>
+                    <div class="flex-1">
+                        <div class="font-medium ${task.completed ? 'line-through text-gray-500' : ''}">${task.title}</div>
+                        <div class="text-xs text-gray-500 flex items-center space-x-2 space-x-reverse mt-1">
+                            <span class="px-2 py-1 rounded-full text-xs ${getCategoryColor(task.category)}">${getCategoryName(task.category)}</span>
+                            <span class="px-2 py-1 rounded-full text-xs ${getPriorityColor(task.priority)}">${getPriorityName(task.priority)}</span>
+                            <span>${task.date}</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteTask(${task.id})" class="text-red-500 hover:text-red-700 p-2">
+                        <i class="fas fa-trash text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function setPriority(priority) {
+            selectedPriority = priority;
+            
+            document.querySelectorAll('.priority-btn').forEach(btn => {
+                btn.classList.remove('bg-red-500', 'bg-yellow-500', 'bg-green-500', 'text-white');
+            });
+            
+            const colors = {
+                high: ['bg-red-500', 'text-white'],
+                medium: ['bg-yellow-500', 'text-white'],
+                low: ['bg-green-500', 'text-white']
+            };
+            
+            event.target.classList.add(...colors[priority]);
+        }
+
+        // Habits Management
+        function renderHabits() {
+            const habitsList = document.getElementById('habits-list');
+            
+            habitsList.innerHTML = habits.map(habit => `
+                <div class="flex items-center space-x-3 space-x-reverse p-3 bg-gray-50 rounded-xl">
+                    <div class="text-2xl">${habit.icon}</div>
+                    <div class="flex-1">
+                        <div class="font-medium">${habit.title}</div>
+                        <div class="text-xs text-gray-500 flex items-center space-x-2 space-x-reverse">
+                            <span class="flex items-center">
+                                <i class="fas fa-fire text-orange-500 ml-1"></i>
+                                ${habit.streak} روز
+                            </span>
+                        </div>
+                    </div>
+                    <button onclick="toggleHabit(${habit.id})" class="w-8 h-8 rounded-full ${habit.completed[6] ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'} flex items-center justify-center">
+                        <i class="fas fa-check text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderAllHabits() {
+            const habitsList = document.getElementById('all-habits-list');
+            
+            habitsList.innerHTML = habits.map(habit => {
+                const progress = Math.round((habit.currentDay / habit.totalDays) * 100);
+                const remainingDays = habit.totalDays - habit.currentDay;
+                
+                return `
+                <div class="bg-white card-shadow rounded-2xl p-4">
+                    <div class="flex items-center space-x-3 space-x-reverse mb-4">
+                        <div class="text-3xl">${habit.icon}</div>
+                        <div class="flex-1">
+                            <div class="font-bold text-lg">${habit.title}</div>
+                            <div class="text-sm text-gray-500 flex items-center space-x-2 space-x-reverse">
+                                <span class="flex items-center habit-streak text-white px-2 py-1 rounded-full text-xs">
+                                    <i class="fas fa-fire ml-1"></i>
+                                    ${habit.streak} روز موفق
+                                </span>
+                                <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                                    ${remainingDays} روز باقی‌مانده
+                                </span>
+                            </div>
+                        </div>
+                        <button onclick="toggleHabit(${habit.id})" class="w-12 h-12 rounded-full ${habit.completed[6] ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'} flex items-center justify-center">
+                            <i class="fas fa-check text-lg"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div class="mb-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium">پیشرفت کلی</span>
+                            <span class="text-sm font-bold text-green-600">${progress}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3">
+                            <div class="bg-gradient-to-r from-green-400 to-green-600 h-3 rounded-full transition-all duration-500" style="width: ${progress}%"></div>
+                        </div>
+                        <div class="flex justify-between mt-1 text-xs text-gray-500">
+                            <span>روز ${habit.currentDay}</span>
+                            <span>از ${habit.totalDays} روز</span>
+                        </div>
+                    </div>
+                    
+                    <div class="habit-calendar">
+                        ${generateHabitCalendar(habit.completed)}
+                    </div>
+                    
+                    ${habit.reminderEnabled ? `
+                    <div class="mt-3 flex items-center justify-between text-xs text-gray-500">
+                        <span class="flex items-center">
+                            <i class="fas fa-bell ml-1"></i>
+                            یادآوری: ${habit.reminder}
+                        </span>
+                        <button onclick="editHabit(${habit.id})" class="text-blue-500 hover:text-blue-700">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </div>
+                    ` : ''}
+                </div>
+            `}).join('');
+        }
+
+        function generateHabitCalendar(completed) {
+            const days = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+            let calendar = '';
+            
+            // Header
+            days.forEach(day => {
+                calendar += `<div class="text-center text-xs font-bold text-gray-500 p-2">${day}</div>`;
+            });
+            
+            // Days
+            completed.forEach((isCompleted, index) => {
+                const isToday = index === 6;
+                calendar += `
+                    <div class="habit-day ${isCompleted ? 'completed' : 'bg-gray-100'} ${isToday ? 'today' : ''}">
+                        ${index + 1}
+                    </div>
+                `;
+            });
+            
+            return calendar;
+        }
+
+        function toggleHabit(id) {
+            const habit = habits.find(h => h.id === id);
+            if (habit) {
+                habit.completed[6] = !habit.completed[6];
+                
+                if (habit.completed[6]) {
+                    habit.streak++;
+                    showNotification(`عالی! ${habit.streak} روز موفق 🔥`, 'success');
+                } else {
+                    habit.streak = Math.max(0, habit.streak - 1);
+                }
+                
+                renderHabits();
+                if (currentView === 'habits') renderAllHabits();
+                updateProgress();
+            }
+        }
+
+        function addHabit() {
+            document.getElementById('add-habit-modal').classList.remove('hidden');
+        }
+
+        function saveHabit(event) {
+            event.preventDefault();
+            
+            const title = document.getElementById('habit-title').value;
+            const reminderTime = document.getElementById('habit-reminder').value;
+            const reminderEnabled = document.getElementById('reminder-enabled').checked;
+            
+            const newHabit = {
+                id: Date.now(),
+                title,
+                icon: selectedIcon,
+                streak: 0,
+                completed: [0,0,0,0,0,0,0],
+                totalDays: selectedHabitPlan,
+                currentDay: 0,
+                reminder: reminderTime,
+                reminderEnabled: reminderEnabled
+            };
+            
+            habits.push(newHabit);
+            
+            // Reset form
+            document.getElementById('habit-title').value = '';
+            document.getElementById('custom-days').value = '';
+            selectedIcon = '🎯';
+            selectedHabitPlan = 21;
+            
+            // Reset UI
+            document.querySelectorAll('.icon-btn').forEach(btn => {
+                btn.classList.remove('border-green-500', 'bg-green-50');
+            });
+            
+            document.querySelectorAll('.habit-plan-btn').forEach(btn => {
+                btn.classList.remove('border-green-500', 'bg-green-50');
+                btn.classList.add('border-gray-300');
+            });
+            
+            document.querySelector('.habit-plan-btn').classList.remove('border-gray-300');
+            document.querySelector('.habit-plan-btn').classList.add('border-green-500', 'bg-green-50');
+            
+            document.getElementById('selected-plan').classList.add('hidden');
+            
+            closeModal('add-habit-modal');
+            renderHabits();
+            if (currentView === 'habits') renderAllHabits();
+            
+            showNotification(`عادت جدید برای ${selectedHabitPlan} روز ایجاد شد!`, 'success');
+        }
+
+        function selectIcon(icon) {
+            selectedIcon = icon;
+            
+            document.querySelectorAll('.icon-btn').forEach(btn => {
+                btn.classList.remove('border-green-500', 'bg-green-50');
+            });
+            
+            event.target.classList.add('border-green-500', 'bg-green-50');
+        }
+
+        // Timer Functions
+        function startTimer() {
+            if (!timer.isRunning) {
+                timer.isRunning = true;
+                timer.interval = setInterval(updateTimer, 1000);
+                
+                document.getElementById('start-timer').classList.add('hidden');
+                document.getElementById('pause-timer').classList.remove('hidden');
+                
+                showNotification('تایمر شروع شد! 🎯', 'info');
+            }
+        }
+
+        function pauseTimer() {
+            if (timer.isRunning) {
+                timer.isRunning = false;
+                clearInterval(timer.interval);
+                
+                document.getElementById('start-timer').classList.remove('hidden');
+                document.getElementById('pause-timer').classList.add('hidden');
+            }
+        }
+
+        function resetTimer() {
+            timer.isRunning = false;
+            clearInterval(timer.interval);
+            timer.minutes = 25;
+            timer.seconds = 0;
+            
+            document.getElementById('start-timer').classList.remove('hidden');
+            document.getElementById('pause-timer').classList.add('hidden');
+            
+            updateTimerDisplay();
+            updateTimerProgress();
+        }
+
+        function setTimer(minutes) {
+            if (!timer.isRunning) {
+                timer.minutes = minutes;
+                timer.seconds = 0;
+                updateTimerDisplay();
+                updateTimerProgress();
+                
+                // Update preset buttons
+                document.querySelectorAll('.timer-preset').forEach(btn => {
+                    btn.classList.remove('bg-red-500', 'text-white');
+                    btn.classList.add('bg-red-100', 'text-red-700');
+                });
+                
+                event.target.classList.remove('bg-red-100', 'text-red-700');
+                event.target.classList.add('bg-red-500', 'text-white');
+            }
+        }
+
+        function updateTimer() {
+            if (timer.isRunning) {
+                if (timer.seconds === 0) {
+                    if (timer.minutes === 0) {
+                        // Timer finished
+                        timer.isRunning = false;
+                        clearInterval(timer.interval);
+                        
+                        document.getElementById('start-timer').classList.remove('hidden');
+                        document.getElementById('pause-timer').classList.add('hidden');
+                        
+                        showNotification('تایمر تمام شد! عالی بود! 🎉', 'success');
+                        
+                        // Reset timer
+                        timer.minutes = 25;
+                        timer.seconds = 0;
+                    } else {
+                        timer.minutes--;
+                        timer.seconds = 59;
+                    }
+                } else {
+                    timer.seconds--;
+                }
+            }
+            
+            updateTimerDisplay();
+            updateTimerProgress();
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('timer-display');
+            const minutes = timer.minutes.toString().padStart(2, '0');
+            const seconds = timer.seconds.toString().padStart(2, '0');
+            display.textContent = `${minutes}:${seconds}`;
+        }
+
+        function updateTimerProgress() {
+            const totalSeconds = 25 * 60; // 25 minutes
+            const currentSeconds = timer.minutes * 60 + timer.seconds;
+            const progress = ((totalSeconds - currentSeconds) / totalSeconds) * 360;
+            
+            document.querySelector('.pomodoro-timer').style.setProperty('--progress', `${progress}deg`);
+        }
+
+        // Utility Functions
+        function getCategoryColor(category) {
+            const colors = {
+                work: 'bg-blue-100 text-blue-700',
+                personal: 'bg-green-100 text-green-700',
+                study: 'bg-purple-100 text-purple-700',
+                health: 'bg-red-100 text-red-700'
+            };
+            return colors[category] || 'bg-gray-100 text-gray-700';
+        }
+
+        function getCategoryName(category) {
+            const names = {
+                work: 'کار',
+                personal: 'شخصی',
+                study: 'مطالعه',
+                health: 'سلامت'
+            };
+            return names[category] || category;
+        }
+
+        function getPriorityColor(priority) {
+            const colors = {
+                high: 'bg-red-100 text-red-700',
+                medium: 'bg-yellow-100 text-yellow-700',
+                low: 'bg-green-100 text-green-700'
+            };
+            return colors[priority] || 'bg-gray-100 text-gray-700';
+        }
+
+        function getPriorityName(priority) {
+            const names = {
+                high: 'بالا',
+                medium: 'متوسط',
+                low: 'پایین'
+            };
+            return names[priority] || priority;
+        }
+
+        function updateProgress() {
+            const completedTasks = tasks.filter(t => t.completed && t.date === '2024-01-15').length;
+            const totalTasks = tasks.filter(t => t.date === '2024-01-15').length;
+            const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            
+            // Update progress bar in header
+            document.querySelector('.gradient-bg .bg-white').style.width = `${progress}%`;
+            document.querySelector('.gradient-bg .text-sm.font-bold').textContent = `${progress}%`;
+            document.querySelector('.gradient-bg .text-xs').innerHTML = `${completedTasks} از ${totalTasks} کار`;
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function quickAdd() {
+            addTask();
+        }
+
+        function toggleSettings() {
+            showView('settings');
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-xl text-white font-medium bounce-in ${
+                type === 'success' ? 'bg-green-500' : 
+                type === 'error' ? 'bg-red-500' : 
+                'bg-blue-500'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Habit Plan Functions
+        function selectHabitPlan(days) {
+            selectedHabitPlan = days;
+            
+            // Update UI
+            document.querySelectorAll('.habit-plan-btn').forEach(btn => {
+                btn.classList.remove('border-green-500', 'bg-green-50');
+                btn.classList.add('border-gray-300');
+                btn.querySelector('.text-lg').classList.remove('text-green-600');
+                btn.querySelector('.text-xs').classList.remove('text-green-600');
+                btn.querySelector('.text-lg').classList.add('text-gray-700');
+                btn.querySelector('.text-xs').classList.add('text-gray-600');
+            });
+            
+            event.target.closest('.habit-plan-btn').classList.remove('border-gray-300');
+            event.target.closest('.habit-plan-btn').classList.add('border-green-500', 'bg-green-50');
+            event.target.closest('.habit-plan-btn').querySelector('.text-lg').classList.remove('text-gray-700');
+            event.target.closest('.habit-plan-btn').querySelector('.text-xs').classList.remove('text-gray-600');
+            event.target.closest('.habit-plan-btn').querySelector('.text-lg').classList.add('text-green-600');
+            event.target.closest('.habit-plan-btn').querySelector('.text-xs').classList.add('text-green-600');
+            
+            // Show selected plan
+            document.getElementById('selected-plan').classList.remove('hidden');
+            document.getElementById('plan-display').textContent = `${days} روز`;
+            
+            // Clear custom input
+            document.getElementById('custom-days').value = '';
+        }
+
+        function selectCustomPlan() {
+            const customDays = parseInt(document.getElementById('custom-days').value);
+            
+            if (customDays && customDays >= 1 && customDays <= 365) {
+                selectedHabitPlan = customDays;
+                
+                // Reset preset buttons
+                document.querySelectorAll('.habit-plan-btn').forEach(btn => {
+                    btn.classList.remove('border-green-500', 'bg-green-50');
+                    btn.classList.add('border-gray-300');
+                    btn.querySelector('.text-lg').classList.remove('text-green-600');
+                    btn.querySelector('.text-xs').classList.remove('text-green-600');
+                    btn.querySelector('.text-lg').classList.add('text-gray-700');
+                    btn.querySelector('.text-xs').classList.add('text-gray-600');
+                });
+                
+                // Show selected plan
+                document.getElementById('selected-plan').classList.remove('hidden');
+                document.getElementById('plan-display').textContent = `${customDays} روز (سفارشی)`;
+                
+                showNotification(`پلن ${customDays} روزه انتخاب شد`, 'success');
+            } else {
+                showNotification('لطفاً عددی بین ۱ تا ۳۶۵ وارد کنید', 'error');
+            }
+        }
+
+        function editHabit(id) {
+            showNotification('ویرایش عادت در نسخه بعدی اضافه می‌شود', 'info');
+        }
+
+        // Settings Functions
+        function saveProfile() {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            
+            // Save to localStorage (in real app, send to server)
+            localStorage.setItem('username', username);
+            localStorage.setItem('email', email);
+            
+            showNotification('پروفایل با موفقیت ذخیره شد', 'success');
+        }
+
+        function setTheme(theme) {
+            currentTheme = theme;
+            
+            // Update UI
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.remove('border-blue-500');
+                btn.classList.add('border-gray-300');
+            });
+            
+            event.target.classList.remove('border-gray-300');
+            event.target.classList.add('border-blue-500');
+            
+            // Apply theme (simplified - in real app would change CSS variables)
+            localStorage.setItem('theme', theme);
+            showNotification(`تم ${theme === 'light' ? 'روشن' : theme === 'dark' ? 'تیره' : 'رنگی'} اعمال شد`, 'success');
+        }
+
+        function setAccentColor(color) {
+            currentAccentColor = color;
+            
+            // Update UI
+            document.querySelectorAll('[onclick^="setAccentColor"]').forEach(btn => {
+                btn.classList.remove('border-blue-600', 'border-green-600', 'border-purple-600', 'border-red-600', 'border-orange-600');
+                btn.classList.add('border-gray-300');
+            });
+            
+            const colorMap = {
+                blue: 'border-blue-600',
+                green: 'border-green-600', 
+                purple: 'border-purple-600',
+                red: 'border-red-600',
+                orange: 'border-orange-600'
+            };
+            
+            event.target.classList.remove('border-gray-300');
+            event.target.classList.add(colorMap[color]);
+            
+            localStorage.setItem('accentColor', color);
+            showNotification('رنگ اصلی تغییر کرد', 'success');
+        }
+
+        function exportData() {
+            const data = {
+                tasks: tasks,
+                habits: habits,
+                settings: {
+                    theme: currentTheme,
+                    accentColor: currentAccentColor
+                }
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = 'timeflow-backup.json';
+            link.click();
+            
+            showNotification('پشتیبان دانلود شد', 'success');
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const data = JSON.parse(e.target.result);
+                            
+                            if (data.tasks) tasks = data.tasks;
+                            if (data.habits) habits = data.habits;
+                            if (data.settings) {
+                                currentTheme = data.settings.theme || 'light';
+                                currentAccentColor = data.settings.accentColor || 'blue';
+                            }
+                            
+                            // Re-render everything
+                            renderTasks();
+                            renderHabits();
+                            if (currentView === 'tasks') renderAllTasks();
+                            if (currentView === 'habits') renderAllHabits();
+                            
+                            showNotification('داده‌ها با موفقیت بازیابی شد', 'success');
+                        } catch (error) {
+                            showNotification('خطا در بازیابی فایل', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            };
+            
+            input.click();
+        }
+
+        function resetData() {
+            if (confirm('آیا مطمئن هستید که می‌خواهید همه داده‌ها پاک شوند؟')) {
+                tasks = [];
+                habits = [];
+                
+                renderTasks();
+                renderHabits();
+                if (currentView === 'tasks') renderAllTasks();
+                if (currentView === 'habits') renderAllHabits();
+                
+                showNotification('همه داده‌ها پاک شد', 'info');
+            }
+        }
+
+        // Initialize timer display
+        updateTimerDisplay();
+        updateTimerProgress();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9871664ff328b38c',t:'MTc1OTIxMDk3NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
